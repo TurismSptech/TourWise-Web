@@ -27,6 +27,7 @@ var administradoresRouter = require("./src/routes/administradores");
 var comparacoesRouter = require("./src/routes/comparacoes");
 var gestoresRouter = require("./src/routes/gestores");
 var recomendacoesRouter = require("./src/routes/recomendacoes");
+var slackRouter = require("./src/routes/slack");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -47,7 +48,7 @@ app.use("/administradores", administradoresRouter);
 app.use("/comparacoes", comparacoesRouter);
 app.use("/gestores", gestoresRouter);
 app.use("/recomendacoes", recomendacoesRouter);
-
+app.use("/slack", slackRouter);
 app.listen(PORTA_APP, function () {
     console.log(`
     ##   ##  ######   #####             ####       ##     ######     ##              ##  ##    ####    ######  
