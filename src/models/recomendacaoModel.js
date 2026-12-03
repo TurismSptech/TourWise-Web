@@ -4,12 +4,12 @@ var pagination = require("../utils/pagination");
 var recomendacaoSelect = `
     SELECT r.id_recomendacao AS recomendacaoId, r.fk_pesquisa AS pesquisaId,
            r.indice_compatibilidade AS compatibilidade, r.posicao_rank AS posicao,
-           r.favorito, p.nome_cliente AS nomeCliente, p.preferencia_lugar AS destino,
+           p.nome_cliente AS nomeCliente, p.preferencia_lugar AS destino,
            p.tipo_hospedagem_preferida AS tipoHospedagem,
            p.quantidade_pessoas AS quantidadePessoas,
            p.precisa_acessibilidade AS precisaAcessibilidade, p.idioma,
-           p.data_criacao AS dataCriacao, h.id_hospedagem AS hospedagemId,
-           h.nome_fantasia AS hospedagem, h.tipo_hospedagem AS hospedagemTipo,
+           p.dt_criacao AS dataCriacao, h.id_hospedagem AS hospedagemId,
+           h.nome_fantasia AS hospedagem, th.tipo_hospedagem AS hospedagemTipo,
            (SELECT l.municipio FROM localizacao l
             WHERE l.fk_hospedagem = h.id_hospedagem ORDER BY l.id_localizacao LIMIT 1) AS municipio,
            (SELECT l.uf FROM localizacao l
@@ -17,6 +17,7 @@ var recomendacaoSelect = `
     FROM recomendacao r
     JOIN pesquisa p ON p.id_pesquisa = r.fk_pesquisa
     JOIN hospedagem h ON h.id_hospedagem = r.fk_hospedagem
+    LEFT JOIN tipo_hospedagem th ON th.id_tipos_hospedagem = h.fk_tipo_hospedagem
     JOIN usuario u ON u.cod_usuario = p.fk_usuario
 `;
 
@@ -44,7 +45,7 @@ function listar(usuarioId, page, pageSize, filtros) {
         var offset = (metadata.pagination.page - 1) * pageSize;
         return database.executar(
             recomendacaoSelect + where +
-            " ORDER BY p.data_criacao DESC, p.id_pesquisa DESC, r.posicao_rank LIMIT ? OFFSET ?;",
+            " ORDER BY p.dt_criacao DESC, p.id_pesquisa DESC, r.posicao_rank LIMIT ? OFFSET ?;",
             values.concat([pageSize, offset])
         ).then(function (items) {
             return pagination.response(items, metadata.pagination.page, pageSize, total);
@@ -59,7 +60,7 @@ function buscarPesquisa(id, usuarioId) {
                tipo_hospedagem_preferida AS tipoHospedagem,
                quantidade_pessoas AS quantidadePessoas,
                precisa_acessibilidade AS precisaAcessibilidade, idioma,
-               ativo, data_criacao AS dataCriacao
+               ativo, dt_criacao AS dataCriacao
         FROM pesquisa
         WHERE id_pesquisa = ? AND fk_usuario = ?;
     `, [id, usuarioId]).then(function (pesquisas) {
@@ -79,8 +80,8 @@ function salvar(usuarioId, pesquisa, resultados) {
         var created = await query(`
             INSERT INTO pesquisa
                 (nome_cliente, preferencia_lugar, tipo_hospedagem_preferida,
-                 quantidade_pessoas, precisa_acessibilidade, idioma, fk_usuario)
-            VALUES (?, ?, ?, ?, ?, ?, ?);
+                 quantidade_pessoas, precisa_acessibilidade, idioma, ativo, dt_criacao, fk_usuario)
+            VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), ?);
         `, [
             pesquisa.nomeCliente || null,
             pesquisa.destino,
