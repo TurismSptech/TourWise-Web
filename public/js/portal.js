@@ -467,7 +467,7 @@
       var params = new URLSearchParams({
         page: String(page || 1),
         limit: "10",
-        status: historyFilter === "desativadas" ? "desativadas" : "ativas"
+        status: historyFilter === "ativas" ? "ativas" : "desativadas"
       });
       var name = document.getElementById("history-client-search").value.trim();
       if (name) params.set("nomeCliente", name);

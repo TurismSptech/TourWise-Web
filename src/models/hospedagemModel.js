@@ -2,33 +2,64 @@ var database = require("../database/config");
 var pagination = require("../utils/pagination");
 
 var selectHospedagem = `
-    SELECT h.id_hospedagem AS id, h.cnpj, h.tipo_hospedagem AS tipoHospedagem,
-           h.nome_fantasia AS nomeFantasia, h.email_comercial AS emailComercial,
-           h.uni_habit AS unidadesHabitacionais, h.leitos,
-           h.uni_habit_acess AS unidadesAcessiveis, h.leito_acess AS leitosAcessiveis,
-           h.dt_abertura AS dataAbertura, h.website, h.porte,
-           (SELECT l.endereco FROM localizacao l
-            WHERE l.fk_hospedagem = h.id_hospedagem
-            ORDER BY l.id_localizacao LIMIT 1) AS endereco,
-           (SELECT l.municipio FROM localizacao l
-            WHERE l.fk_hospedagem = h.id_hospedagem
-            ORDER BY l.id_localizacao LIMIT 1) AS municipio,
-           (SELECT l.uf FROM localizacao l
-            WHERE l.fk_hospedagem = h.id_hospedagem
-            ORDER BY l.id_localizacao LIMIT 1) AS uf,
-           (SELECT GROUP_CONCAT(i.idioma SEPARATOR ',')
-            FROM idiomas_hospedagem ih
-            JOIN idioma i ON i.id_idioma = ih.fk_idioma
-            WHERE ih.fk_hospedagem = h.id_hospedagem) AS idiomas,
-           (SELECT t.numero FROM telefone t
-            WHERE t.fk_hospedagem = h.id_hospedagem
-            ORDER BY t.id_telefone LIMIT 1) AS telefone,
-           (SELECT CONCAT_WS(' - ', c.codigo, c.descricao)
-            FROM cnaes_hospedagem ch
-            JOIN cnae c ON c.id_cnae = ch.fk_cnae
-            WHERE ch.fk_hospedagem = h.id_hospedagem
-            ORDER BY ch.fk_cnae LIMIT 1) AS cnaePrincipal
-    FROM hospedagem h
+    SELECT
+    h.id_hospedagem AS id,
+    h.cnpj,
+    th.tipo_hospedagem AS tipoHospedagem,
+    h.nome_fantasia AS nomeFantasia,
+    h.email_comercial AS emailComercial,
+    h.uni_habit AS unidadesHabitacionais,
+    h.leitos,
+    h.uni_habit_acess AS unidadesAcessiveis,
+    h.leito_acess AS leitosAcessiveis,
+    h.dt_abertura AS dataAbertura,
+    h.website,
+    h.porte,
+    (
+        SELECT l.endereco
+        FROM localizacao l
+        WHERE l.fk_hospedagem = h.id_hospedagem
+        ORDER BY l.id_localizacao
+        LIMIT 1
+    ) AS endereco,
+    (
+        SELECT l.municipio
+        FROM localizacao l
+        WHERE l.fk_hospedagem = h.id_hospedagem
+        ORDER BY l.id_localizacao
+        LIMIT 1
+    ) AS municipio,
+    (
+        SELECT l.uf
+        FROM localizacao l
+        WHERE l.fk_hospedagem = h.id_hospedagem
+        ORDER BY l.id_localizacao
+        LIMIT 1
+    ) AS uf,
+    (
+        SELECT GROUP_CONCAT(i.idioma SEPARATOR ',')
+        FROM idiomas_hospedagem ih
+        JOIN idioma i ON i.id_idioma = ih.fk_idioma
+        WHERE ih.fk_hospedagem = h.id_hospedagem
+    ) AS idiomas,
+    (
+        SELECT t.numero
+        FROM telefone t
+        WHERE t.fk_hospedagem = h.id_hospedagem
+        ORDER BY t.id_telefone
+        LIMIT 1
+    ) AS telefone,
+    (
+        SELECT CONCAT_WS(' - ', c.codigo, c.descricao)
+        FROM cnaes_hospedagem ch
+        JOIN cnae c ON c.id_cnae = ch.fk_cnae
+        WHERE ch.fk_hospedagem = h.id_hospedagem
+        ORDER BY ch.fk_cnae
+        LIMIT 1
+    ) AS cnaePrincipal
+FROM hospedagem h
+LEFT JOIN tipo_hospedagem th
+    ON th.id_tipos_hospedagem = h.fk_tipo_hospedagem
 `;
 
 function construirFiltros(filtros) {
@@ -37,7 +68,7 @@ function construirFiltros(filtros) {
 
     if (filtros.busca) {
         condicoes.push(`(
-            h.nome_fantasia LIKE ? OR h.tipo_hospedagem LIKE ? OR
+            h.nome_fantasia LIKE ? OR th.tipo_hospedagem LIKE ? OR
             EXISTS (SELECT 1 FROM localizacao l
                     WHERE l.fk_hospedagem = h.id_hospedagem AND l.municipio LIKE ?)
         )`);
@@ -46,7 +77,7 @@ function construirFiltros(filtros) {
     }
 
     if (filtros.tipoHospedagem) {
-        condicoes.push("h.tipo_hospedagem = ?");
+        condicoes.push("th.tipo_hospedagem = ?");
         valores.push(filtros.tipoHospedagem);
     }
 
@@ -64,7 +95,12 @@ function construirFiltros(filtros) {
 
 function listarPaginado(filtros, page, pageSize) {
     var filtro = construirFiltros(filtros);
-    var countSql = "SELECT COUNT(*) AS total FROM hospedagem h" + filtro.clausula + ";";
+    var countSql = `
+        SELECT COUNT(*) AS total
+        FROM hospedagem h
+        LEFT JOIN tipo_hospedagem th
+            ON th.id_tipos_hospedagem = h.fk_tipo_hospedagem
+    ` + filtro.clausula + ";";
 
     return database.executar(countSql, filtro.valores).then(function (countRows) {
         var total = Number(countRows[0].total);
@@ -87,10 +123,10 @@ function listarPaginado(filtros, page, pageSize) {
 
 function listarTipos() {
     return database.executar(`
-        SELECT DISTINCT tipo_hospedagem AS tipoHospedagem
-        FROM hospedagem
-        WHERE tipo_hospedagem IS NOT NULL AND TRIM(tipo_hospedagem) <> ''
-        ORDER BY tipo_hospedagem;
+        SELECT th.tipo_hospedagem AS tipoHospedagem
+        FROM tipo_hospedagem th
+        WHERE th.tipo_hospedagem IS NOT NULL AND TRIM(th.tipo_hospedagem) <> ''
+        ORDER BY th.tipo_hospedagem;
     `);
 }
 
@@ -114,10 +150,14 @@ function criar(hospedagem) {
     return database.transacao(async function (executar) {
         var resultado = await executar(`
             INSERT INTO hospedagem
-                (cnpj, tipo_hospedagem, nome_fantasia, email_comercial,
+                (cnpj, fk_tipo_hospedagem, nome_fantasia, email_comercial,
                  uni_habit, leitos, uni_habit_acess, leito_acess,
                  dt_abertura, website, porte)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            VALUES (
+                ?,
+                (SELECT id_tipos_hospedagem FROM tipo_hospedagem WHERE tipo_hospedagem = ? LIMIT 1),
+                ?, ?, ?, ?, ?, ?, ?, ?, ?
+            );
         `, [
             hospedagem.cnpj, hospedagem.tipoHospedagem, hospedagem.nomeFantasia,
             hospedagem.emailComercial, hospedagem.unidadesHabitacionais,
@@ -138,7 +178,14 @@ function atualizar(id, hospedagem) {
     return database.transacao(async function (executar) {
         await executar(`
             UPDATE hospedagem
-            SET cnpj = ?, tipo_hospedagem = ?, nome_fantasia = ?, email_comercial = ?,
+            SET cnpj = ?,
+                fk_tipo_hospedagem = (
+                    SELECT id_tipos_hospedagem
+                    FROM tipo_hospedagem
+                    WHERE tipo_hospedagem = ?
+                    LIMIT 1
+                ),
+                nome_fantasia = ?, email_comercial = ?,
                 uni_habit = ?, leitos = ?, uni_habit_acess = ?, leito_acess = ?,
                 dt_abertura = ?, website = ?, porte = ?
             WHERE id_hospedagem = ?;

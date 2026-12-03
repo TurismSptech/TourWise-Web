@@ -48,7 +48,9 @@ async function buscar(req, res) {
             tipoHospedagem: pesquisa.tipoHospedagem || "",
             quantidadePessoas: Number(pesquisa.quantidadePessoas),
             precisaAcessibilidade: Number(pesquisa.precisaAcessibilidade) === 1,
-            idioma: pesquisa.idioma || ""
+            idioma: pesquisa.idioma || "",
+            ativo: Number(pesquisa.ativo) === 1,
+            dataCriacao: pesquisa.dataCriacao
         };
         var resultadosDashboard = await Promise.all(resultado.resultados.map(async function (item) {
             var hospedagens = await hospedagemModel.buscarPorId(item.hospedagemId);

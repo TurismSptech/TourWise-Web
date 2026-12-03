@@ -41,7 +41,7 @@ CREATE TABLE historico_leitura_arquivo (
 
 CREATE TABLE java_logs (
     id_logs INT PRIMARY KEY AUTO_INCREMENT,
-    mensagem VARCHAR(45),
+    mensagem VARCHAR(100),
     data_hora_log DATETIME
 );
 
@@ -62,25 +62,16 @@ CREATE TABLE notificacoes (
 
 CREATE TABLE pesquisa (
     id_pesquisa INT PRIMARY KEY AUTO_INCREMENT,
-    nome_cliente VARCHAR(100),
-    preferencia_lugar VARCHAR(100),
-    tipo_hospedagem_preferida VARCHAR(70),
+    nome_cliente VARCHAR(45),
+    preferencia_lugar VARCHAR(45),
+    tipo_hospedagem_preferida INT,
     quantidade_pessoas INT,
     precisa_acessibilidade TINYINT,
     idioma VARCHAR(45),
-    dt_viagem DATE,
-    ativo TINYINT NOT NULL DEFAULT 1,
-    data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ativo TINYINT,
+    dt_criacao DATE,
     fk_usuario INT,
     FOREIGN KEY (fk_usuario) REFERENCES usuario (cod_usuario)
-);
-
-CREATE TABLE localizacao (
-    id_localizacao INT PRIMARY KEY AUTO_INCREMENT,
-    endereco VARCHAR(300),
-    municipio VARCHAR(100),
-    uf CHAR(2),
-    fk_hospedagem INT
 );
 
 CREATE TABLE idioma (
@@ -95,10 +86,15 @@ CREATE TABLE cnae (
     descricao VARCHAR(200)
 );
 
+CREATE TABLE tipo_hospedagem (
+	id_tipos_hospedagem INT PRIMARY KEY AUTO_INCREMENT,
+    tipo_hospedagem VARCHAR(60)
+);
+
 CREATE TABLE hospedagem (
     id_hospedagem INT PRIMARY KEY AUTO_INCREMENT,
+    fk_tipo_hospedagem INT,
     cnpj CHAR(14),
-    tipo_hospedagem VARCHAR(70),
     nome_fantasia VARCHAR(200),
     email_comercial VARCHAR(100),
     uni_habit INT,
@@ -107,17 +103,19 @@ CREATE TABLE hospedagem (
     leito_acess INT,
     dt_abertura DATE,
     website VARCHAR(150),
-    porte VARCHAR(60)
+    porte VARCHAR(60),
+    validade_certificado VARCHAR(100),
+    CONSTRAINT fk_tipo_hospedagem FOREIGN KEY (fk_tipo_hospedagem) REFERENCES tipo_hospedagem(id_tipos_hospedagem)
 );
 
-ALTER TABLE localizacao
-    ADD CONSTRAINT fk_localizacao_hospedagem
-    FOREIGN KEY (fk_hospedagem) REFERENCES hospedagem (id_hospedagem);
-
-CREATE TABLE leitura (
-    id_leitura INT PRIMARY KEY AUTO_INCREMENT,
-    nome_arquivo VARCHAR(100),
-    data_hora_leitura DATETIME DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE localizacao (
+    id_localizacao INT PRIMARY KEY AUTO_INCREMENT,
+    endereco VARCHAR(300),
+    municipio VARCHAR(100),
+    uf CHAR(2),
+    fk_hospedagem INT,
+    CONSTRAINT fk_localizacao_hospedagem
+    FOREIGN KEY (fk_hospedagem) REFERENCES hospedagem (id_hospedagem)
 );
 
 CREATE TABLE cnaes_hospedagem (
@@ -150,7 +148,6 @@ CREATE TABLE recomendacao (
     PRIMARY KEY (id_recomendacao, fk_hospedagem, fk_pesquisa),
     indice_compatibilidade CHAR(4),
     posicao_rank INT,
-    favorito TINYINT NOT NULL DEFAULT 0,
     FOREIGN KEY (fk_hospedagem) REFERENCES hospedagem (id_hospedagem),
     FOREIGN KEY (fk_pesquisa) REFERENCES pesquisa (id_pesquisa)
 );
