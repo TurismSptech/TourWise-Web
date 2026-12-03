@@ -7,11 +7,13 @@
   <title>TourWise | Área do agente</title>
   <link rel="stylesheet" href="css/portal.css">
   <script src="js/portal.js" defer></script>
+  <script src="js/notificacoes.js" defer></script>
 </head>
-<body class="agent-body" data-role="agente" data-page="agente">
+<body onload="loadNotification()" class="agent-body" data-role="agente" data-page="agente">
   <header class="portal-top">
     <a class="portal-logo" href="agente.html"><span>Tour</span>Wise</a>
     <div class="portal-user">
+      <div id="notificacao"></div>
       <p><strong data-user-name></strong><span data-agency-name></span></p>
       <button class="portal-button secondary" data-logout type="button">Sair</button>
     </div>
@@ -188,5 +190,88 @@
       <div class="dialog-actions"><button class="portal-button" type="submit">Atualizar pesquisa</button><button class="portal-button secondary" type="button" data-cancel-edit>Cancelar</button></div>
     </form>
   </dialog>
+  
 </body>
 </html>
+
+<script>
+
+  function loadNotification(){
+    const container = document.getElementById('notificacao');
+    container.innerHTML = `
+      <button class="notification-bell" type="button" aria-label="Abrir notificações" aria-expanded="false" onclick="openNotification()">
+        <img src="./assets/icon/bell.png" alt="">
+      </button>
+      <aside id="notification-panel" class="notification-panel" aria-label="Notificações" hidden></aside>
+    `;
+  }
+
+  function openNotification() {
+      const panel = document.getElementById('notification-panel');
+      const trigger = document.querySelector('.notification-bell');
+      let notificacaoes = `
+        <div class="notifications">
+        <header class="header">
+            <div class="header-top">
+                <h2>Suas notificações</h2>
+
+                <div class="header-actions">
+                    <button class="notification-close" type="button" aria-label="Fechar notificações" onclick="closeNotification()">&times;</button>
+                </div>
+            </div>
+
+            <nav class="tabs notification-tabs">
+                <button class="tab active">Todas <span>4</span></button>
+                <button class="tab">Não lidas</button>
+                <button class="tab">Sistema</button>
+            </nav>
+        </header>
+
+        <section class="notification-list">
+
+            <article class="notification">
+                <div class="avatar">TW</div>
+
+                <div class="notification-content">
+                    <p class="notification-title">
+                        <strong>Tourbit</strong> identificou novos dados
+                        no processamento da planilha.
+                    </p>
+
+                    <p class="notification-time">Hoje, 14:32</p>
+
+                    <div class="notification-message">
+                        O processamento foi concluído com sucesso.
+                        25 novos registros foram encontrados.
+                    </div>
+                </div>
+
+                <span class="unread-dot"></span>
+            </article>
+
+        </section>
+        </div>
+      `;
+
+        
+
+
+      panel.innerHTML = notificacaoes;
+      const tabs = panel.querySelector('.notification-tabs');
+      tabs.innerHTML = `
+        <button class="tab active" type="button" data-filter="all">Todas <span id="notification-count">0</span></button>
+        <button class="tab" type="button" data-filter="today">Hoje</button>
+      `;
+      panel.querySelector('.notification-list').id = 'notification-list';
+      panel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      if (window.resetarFiltroNotificacoes) window.resetarFiltroNotificacoes();
+      if (window.buscarNotificacoes) window.buscarNotificacoes();
+  }
+
+  function closeNotification() {
+      document.getElementById('notification-panel').hidden = true;
+      document.querySelector('.notification-bell').setAttribute('aria-expanded', 'false');
+  }
+
+</script>
