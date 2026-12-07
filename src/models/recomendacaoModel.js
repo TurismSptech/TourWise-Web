@@ -8,7 +8,7 @@ var recomendacaoSelect = `
            p.tipo_hospedagem_preferida AS tipoHospedagem,
            p.quantidade_pessoas AS quantidadePessoas,
            p.precisa_acessibilidade AS precisaAcessibilidade, p.idioma,
-           p.dt_criacao AS dataCriacao, h.id_hospedagem AS hospedagemId,
+           p.dt_viagem AS dataCriacao, h.id_hospedagem AS hospedagemId,
            h.nome_fantasia AS hospedagem, th.tipo_hospedagem AS hospedagemTipo,
            (SELECT l.municipio FROM localizacao l
             WHERE l.fk_hospedagem = h.id_hospedagem ORDER BY l.id_localizacao LIMIT 1) AS municipio,
@@ -45,7 +45,7 @@ function listar(usuarioId, page, pageSize, filtros) {
         var offset = (metadata.pagination.page - 1) * pageSize;
         return database.executar(
             recomendacaoSelect + where +
-            " ORDER BY p.dt_criacao DESC, p.id_pesquisa DESC, r.posicao_rank LIMIT ? OFFSET ?;",
+            " ORDER BY p.dt_viagem DESC, p.id_pesquisa DESC, r.posicao_rank LIMIT ? OFFSET ?;",
             values.concat([pageSize, offset])
         ).then(function (items) {
             return pagination.response(items, metadata.pagination.page, pageSize, total);
@@ -60,7 +60,7 @@ function buscarPesquisa(id, usuarioId) {
                tipo_hospedagem_preferida AS tipoHospedagem,
                quantidade_pessoas AS quantidadePessoas,
                precisa_acessibilidade AS precisaAcessibilidade, idioma,
-               ativo, dt_criacao AS dataCriacao
+               ativo, dt_viagem AS dataCriacao
         FROM pesquisa
         WHERE id_pesquisa = ? AND fk_usuario = ?;
     `, [id, usuarioId]).then(function (pesquisas) {
@@ -80,7 +80,7 @@ function salvar(usuarioId, pesquisa, resultados) {
         var created = await query(`
             INSERT INTO pesquisa
                 (nome_cliente, preferencia_lugar, tipo_hospedagem_preferida,
-                 quantidade_pessoas, precisa_acessibilidade, idioma, ativo, dt_criacao, fk_usuario)
+                 quantidade_pessoas, precisa_acessibilidade, idioma, ativo, dt_viagem, fk_usuario)
             VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), ?);
         `, [
             pesquisa.nomeCliente || null,

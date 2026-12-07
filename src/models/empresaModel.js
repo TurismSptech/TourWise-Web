@@ -18,10 +18,15 @@ function buscarPorCnpj(cnpj) {
   return database.executar(instrucaoSql);
 }
 
-function cadastrar(razaoSocial, cnpj) {
+
+
+function cadastrar(razaoSocial, cnpj, manterNotificacao) {
   var instrucaoSql = `INSERT INTO empresa (razao_social, cnpj) VALUES ('${razaoSocial}', '${cnpj}')`;
 
-  return database.executar(instrucaoSql);
+  return database.executar(instrucaoSql).then((resultado) => {
+    const idEmpresa = resultado[0].id;
+    return cadastrarNotificacao(idEmpresa, manterNotificacao);
+  });
 }
 
-module.exports = { buscarPorCnpj, buscarPorId, cadastrar, listar };
+module.exports = { buscarPorCnpj, buscarPorId, cadastrar, listar, cadastrarNotificacao };

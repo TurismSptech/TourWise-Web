@@ -14,6 +14,14 @@ function autenticar(email, senha) {
     `, [email, senha]);
 }
 
+function notificacoesAtivasDaAgencia(agenciaId) {
+    return database.executar(`
+        SELECT COALESCE(MAX(ativo), 0) AS ativo
+        FROM notificacoes
+        WHERE fk_empresa = ? AND fk_tipos_notificacoes = 2;
+    `, [agenciaId]);
+}
+
 function listarAgentesPaginado(empresaId, page, pageSize) {
     return database.executar(`
         SELECT COUNT(*) AS total
@@ -200,6 +208,7 @@ function excluirAgente(id, empresaId) {
 
 module.exports = {
     autenticar,
+    notificacoesAtivasDaAgencia,
     listarAgentesPaginado,
     cadastrarAgente,
     buscarAgentePorId,

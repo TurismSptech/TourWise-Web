@@ -81,7 +81,8 @@
     fields.forEach(function (field) {
       var input = form.elements[field];
       var value = item[aliases[field] || field];
-      if (input) input.value = value === null || value === undefined ? "" : value;
+      if (input && input.type === "checkbox") input.checked = Number(value) === 1;
+      else if (input) input.value = value === null || value === undefined ? "" : value;
     });
     var passwordNote = form.querySelector("[data-password-note]");
     if (passwordNote) passwordNote.textContent = "(deixe em branco para manter)";
@@ -193,7 +194,14 @@
           subtitle: subtitle,
           details: details,
           emptyText: emptyText,
-          edit: function (item) { fillForm(form, item, fields); },
+          edit: async function (item) {
+            try {
+              var currentItem = await api(endpoint + "/" + item.id);
+              fillForm(form, currentItem, fields);
+            } catch (error) {
+              showMessage(messageId, error.message, true);
+            }
+          },
           remove: async function (item) {
             try {
               await api(endpoint + "/" + item.id, { method: "DELETE" });
@@ -214,6 +222,9 @@
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       var values = formValues(form);
+      if (formId === "agency-form") {
+        values.manterNotificacao = form.elements.manterNotificacao.checked ? 1 : 0;
+      }
       var id = values.id;
       delete values.id;
       if (!values.senha) delete values.senha;
@@ -261,7 +272,7 @@
     }
 
     await loadCrud("/empresas", "agency-list", "agency-message", "agency-form",
-      ["nome", "email"], function (item) { return item.nome; },
+      ["nome", "email", "manterNotificacao"], function (item) { return item.nome; },
       function (item) { return item.email || "Sem e-mail de contato"; },
       function (item) { return [Number(item.totalAgentes) + " agente(s)"]; },
       "Nenhuma empresa cadastrada.", null, populateManagerCompanies);
