@@ -80,6 +80,22 @@ function autenticar(req, res) {
     }
 }
 
+function statusNotificacoesDaAgencia(req, res) {
+    var agenciaId = Number(req.usuario && req.usuario.agenciaId);
+    if (!Number.isInteger(agenciaId) || agenciaId <= 0) {
+        res.status(403).json({ mensagem: "O agente não está vinculado a uma agência." });
+        return;
+    }
+
+    usuarioModel.notificacoesAtivasDaAgencia(agenciaId)
+        .then(function (resultado) {
+            res.status(200).json({ ativo: Number(resultado[0].ativo) === 1 ? 1 : 0 });
+        })
+        .catch(function (erro) {
+            enviarErroBanco(res, erro, "consultar as notificações da agência");
+        });
+}
+
 function cadastrar(req, res) {
     var dadosAgente = dadosDoGestor(req);
     var validacao = validarAgente(dadosAgente, true);
@@ -231,6 +247,7 @@ function excluirAgente(req, res) {
 
 module.exports = {
     autenticar,
+    statusNotificacoesDaAgencia,
     cadastrar,
     listarAgentes,
     buscarAgentePorId,

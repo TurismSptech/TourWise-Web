@@ -12,6 +12,10 @@ router.get("/sessao", sessoes.autenticar, function (req, res) {
     res.status(200).json(req.usuario);
 });
 
+router.get("/notificacoes/status", sessoes.autenticar, sessoes.exigirPerfil("agente"), function (req, res) {
+    usuarioController.statusNotificacoesDaAgencia(req, res);
+});
+
 router.post("/sair", sessoes.autenticar, sessoes.encerrar);
 
 router.use(sessoes.autenticar, sessoes.exigirPerfil("gestor"));

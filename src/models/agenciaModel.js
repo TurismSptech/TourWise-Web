@@ -8,6 +8,12 @@ function listarPaginado(page, pageSize) {
         var offset = (metadata.pagination.page - 1) * pageSize;
         return database.executar(`
             SELECT e.id_empresa AS id, e.nome, e.email,
+                   COALESCE((
+                       SELECT MAX(n.ativo)
+                       FROM notificacoes n
+                       WHERE n.fk_empresa = e.id_empresa
+                         AND n.fk_tipos_notificacoes = 2
+                   ), 0) AS manterNotificacao,
                    COUNT(DISTINCT CASE WHEN LOWER(TRIM(t.tipo_usuario)) = 'agente'
                                        THEN u.cod_usuario END) AS totalAgentes
             FROM empresa e
@@ -28,26 +34,61 @@ function contar() {
 
 function buscarPorId(id) {
     return database.executar(`
-        SELECT id_empresa AS id, nome, email
-        FROM empresa
-        WHERE id_empresa = ?;
+        SELECT e.id_empresa AS id, e.nome, e.email,
+               COALESCE((
+                   SELECT MAX(n.ativo)
+                   FROM notificacoes n
+                   WHERE n.fk_empresa = e.id_empresa
+                     AND n.fk_tipos_notificacoes = 2
+               ), 0) AS manterNotificacao
+        FROM empresa e
+        WHERE e.id_empresa = ?;
     `, [id]);
 }
 
 function criar(agencia) {
-    return database.executar(
-        "INSERT INTO empresa (nome, email) VALUES (?, ?);",
-        [agencia.nome, agencia.email || null]
-    ).then(function (resultado) {
-        return resultado.insertId;
+    return database.transacao(async function (query) {
+        var resultado = await query(
+            "INSERT INTO empresa (nome, email) VALUES (?, ?);",
+            [agencia.nome, agencia.email || null]
+        );
+        var idEmpresa = resultado.insertId;
+        await query(
+            "INSERT INTO notificacoes (ativo, data_hora_notificacao, fk_tipos_notificacoes, fk_empresa) VALUES (?, NOW(), ?, ?);",
+            [agencia.manterNotificacao, 2, idEmpresa]
+        );
+        return idEmpresa;
     });
 }
 
 function atualizar(id, agencia) {
-    return database.executar(
-        "UPDATE empresa SET nome = ?, email = ? WHERE id_empresa = ?;",
-        [agencia.nome, agencia.email || null, id]
-    );
+    return database.transacao(async function (query) {
+        var empresas = await query(
+            "SELECT id_empresa FROM empresa WHERE id_empresa = ? FOR UPDATE;",
+            [id]
+        );
+        if (!empresas.length) return { affectedRows: 0 };
+
+        await query(
+            "UPDATE empresa SET nome = ?, email = ? WHERE id_empresa = ?;",
+            [agencia.nome, agencia.email || null, id]
+        );
+        var notificacoes = await query(
+            "SELECT id_notificacoes FROM notificacoes WHERE fk_empresa = ? AND fk_tipos_notificacoes = 2 FOR UPDATE;",
+            [id]
+        );
+        if (notificacoes.length) {
+            await query(
+                "UPDATE notificacoes SET ativo = ? WHERE fk_empresa = ? AND fk_tipos_notificacoes = 2;",
+                [agencia.manterNotificacao, id]
+            );
+        } else {
+            await query(
+                "INSERT INTO notificacoes (ativo, data_hora_notificacao, fk_tipos_notificacoes, fk_empresa) VALUES (?, NOW(), ?, ?);",
+                [agencia.manterNotificacao, 2, id]
+            );
+        }
+    });
 }
 
 function excluir(id) {

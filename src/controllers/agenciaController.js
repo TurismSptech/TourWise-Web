@@ -10,6 +10,7 @@ function validar(body) {
     body = body || {};
     var nome = typeof body.nome === "string" ? body.nome.trim() : "";
     var email = typeof body.email === "string" ? body.email.trim() : "";
+    var manterNotificacao = body.manterNotificacao === 1 || body.manterNotificacao === "1" ? 1 : 0;
 
     if (!nome || nome.length > 45) {
         return { erro: "Informe o nome da empresa com até 45 caracteres." };
@@ -20,7 +21,8 @@ function validar(body) {
     return {
         valor: {
             nome: nome,
-            email: email || null
+            email: email || null,
+            manterNotificacao: manterNotificacao
         }
     };
 }
@@ -61,7 +63,8 @@ function criar(req, res) {
             res.status(201).json({
                 id: resultado,
                 nome: validacao.valor.nome,
-                email: validacao.valor.email
+                email: validacao.valor.email,
+                manterNotificacao: validacao.valor.manterNotificacao
             });
         })
         .catch(function (erro) { enviarErroBanco(res, erro, "cadastrar a agência"); });

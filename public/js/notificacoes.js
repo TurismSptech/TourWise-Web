@@ -3,12 +3,27 @@ const API_URL = '/slack/mensagens';
 let mensagens = [];
 let filtroAtual = 'all';
 let requisicaoEmAndamento = false;
+let notificacoesDesativadas = false;
 
 async function buscarNotificacoes() {
     if (requisicaoEmAndamento) return;
     requisicaoEmAndamento = true;
 
     try {
+        const token = sessionStorage.getItem('SESSION_TOKEN');
+        const statusResponse = await fetch('/usuarios/notificacoes/status', {
+            headers: { Authorization: `Bearer ${token || ''}` }
+        });
+        if (!statusResponse.ok) throw new Error(`Erro HTTP: ${statusResponse.status}`);
+
+        const status = await statusResponse.json();
+        notificacoesDesativadas = Number(status.ativo) !== 1;
+        if (notificacoesDesativadas) {
+            mensagens = [];
+            renderizarNotificacoes();
+            return;
+        }
+
         const response = await fetch(API_URL);
         if (!response.ok) throw new Error(`Erro HTTP: ${response.status}`);
 
@@ -87,6 +102,15 @@ function renderizarNotificacoes() {
 
     const count = document.querySelector('.notification-tabs .tab span');
     if (count) count.textContent = String(mensagens.length);
+
+    if (notificacoesDesativadas) {
+        notificationList.replaceChildren();
+        const aviso = document.createElement('div');
+        aviso.className = 'empty-state';
+        aviso.textContent = 'Notificações desativadas pela sua agência.';
+        notificationList.appendChild(aviso);
+        return;
+    }
 
     const filtradas = mensagens.filter(mensagem => {
         if (filtroAtual === 'today') return mensagemEhDeHoje(mensagem);
